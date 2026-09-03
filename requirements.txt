@@ -1,0 +1,5 @@
+pymupdf>=1.26,<2
+numpy>=1.26,<3
+torch>=2.2
+transformers>=4.49,<6
+sentencepiece>=0.2
