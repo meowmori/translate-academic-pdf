@@ -24,8 +24,6 @@ from typing import Iterable
 
 import numpy as np
 import pymupdf
-import torch
-from transformers import AutoModelForSeq2SeqLM, AutoTokenizer
 
 
 DEFAULT_MODEL = "facebook/nllb-200-distilled-600M"
@@ -171,15 +169,22 @@ class NLLBTranslator:
         self.tgt_lang = tgt_lang
         self.batch_size = batch_size
         self.cache = cache
-        self.device = choose_device(device_name)
+        self.device_name = device_name
+        self.device = None
+        self.torch = None
         self.tokenizer = None
         self.model = None
         self.forced_bos_token_id = None
-        print(f"translator configured device={self.device}, batch_size={batch_size}", flush=True)
+        print(f"translator configured device={device_name}, batch_size={batch_size}", flush=True)
 
     def _ensure_loaded(self) -> None:
         if self.model is not None:
             return
+        import torch
+        from transformers import AutoModelForSeq2SeqLM, AutoTokenizer
+
+        self.torch = torch
+        self.device = choose_device(self.device_name, torch)
         self.tokenizer = AutoTokenizer.from_pretrained(self.model_name, src_lang=self.src_lang)
         dtype = torch.float16 if self.device.type == "cuda" else torch.float32
         model_args = {"use_safetensors": False} if "nllb" in self.model_name.lower() else {}
@@ -211,9 +216,10 @@ class NLLBTranslator:
         while cursor < len(misses):
             indexes = misses[cursor : cursor + self.batch_size]
             batch = [texts[index] for index in indexes]
+            assert self.torch is not None
             try:
                 decoded = self._translate_batch(batch)
-            except torch.OutOfMemoryError:
+            except self.torch.OutOfMemoryError:
                 if self.batch_size == 1:
                     raise
                 if self.device.type == "cuda":
@@ -236,7 +242,7 @@ class NLLBTranslator:
         return [value or "" for value in results], hits, len(misses)
 
     def _translate_batch(self, batch: list[str]) -> list[str]:
-        assert self.tokenizer is not None and self.model is not None
+        assert self.torch is not None and self.tokenizer is not None and self.model is not None
         assert self.forced_bos_token_id is not None
         encoded = self.tokenizer(
             batch,
@@ -246,7 +252,7 @@ class NLLBTranslator:
             max_length=480,
         ).to(self.device)
         input_tokens = int(encoded["attention_mask"].sum(dim=1).max().item())
-        with torch.inference_mode():
+        with self.torch.inference_mode():
             generated = self.model.generate(
                 **encoded,
                 forced_bos_token_id=self.forced_bos_token_id,
@@ -257,13 +263,13 @@ class NLLBTranslator:
         return self.tokenizer.batch_decode(generated, skip_special_tokens=True)
 
     def _retry(self, source: str) -> str:
-        assert self.tokenizer is not None and self.model is not None
+        assert self.torch is not None and self.tokenizer is not None and self.model is not None
         assert self.forced_bos_token_id is not None
         encoded = self.tokenizer(
             [source], return_tensors="pt", truncation=True, max_length=480
         ).to(self.device)
         input_tokens = int(encoded["attention_mask"].sum().item())
-        with torch.inference_mode():
+        with self.torch.inference_mode():
             generated = self.model.generate(
                 **encoded,
                 forced_bos_token_id=self.forced_bos_token_id,
@@ -276,14 +282,14 @@ class NLLBTranslator:
         return source if pathological(source, output) else output
 
 
-def choose_device(name: str) -> torch.device:
+def choose_device(name: str, torch_module):
     if name != "auto":
-        return torch.device(name)
-    if torch.cuda.is_available():
-        return torch.device("cuda")
-    if getattr(torch.backends, "mps", None) and torch.backends.mps.is_available():
-        return torch.device("mps")
-    return torch.device("cpu")
+        return torch_module.device(name)
+    if torch_module.cuda.is_available():
+        return torch_module.device("cuda")
+    if getattr(torch_module.backends, "mps", None) and torch_module.backends.mps.is_available():
+        return torch_module.device("mps")
+    return torch_module.device("cpu")
 
 
 def pathological(source: str, output: str) -> bool:

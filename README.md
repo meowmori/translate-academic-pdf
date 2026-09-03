@@ -127,6 +127,7 @@ translate-academic-pdf/
 ├── references/quality-guide.md
 ├── assets/
 ├── requirements.txt
+├── requirements-test.txt
 ├── CITATION.cff
 ├── tests/
 └── LICENSE
