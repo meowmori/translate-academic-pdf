@@ -1,4 +1,4 @@
-# Paper Translate Agent Skill
+# Translate Academic PDF
 
 用于持续维护和改进论文中文翻译 Skill 的私人仓库。Skill 调用名称保留为 `translate-academic-pdf`：将英文论文制作成保留原版式、中文可搜索的 PDF，并对译文和页面进行检查。
 
@@ -13,7 +13,7 @@
 
 排版依赖为 **[BabelDOC](https://github.com/funstory-ai/BabelDOC)**，科学 PDF 翻译应用参考为 [PDFMathTranslate-next](https://github.com/PDFMathTranslate/PDFMathTranslate-next)。BabelDOC 使用 **AGPL-3.0**，不随本仓库复制或内嵌；本仓库的 MIT 许可不改变该依赖的许可。
 
-仓库名称为 `paper-translate-agent-skill`，技能内部名称仍为 `translate-academic-pdf`。来源追溯以上述链接和 commit 为准。
+仓库名称与技能调用名称均为 `translate-academic-pdf`。来源追溯以上述链接和 commit 为准。
 
 ## 当前工作方式
 
@@ -54,7 +54,7 @@ BabelDOC 负责段落重建、公式保护、字体适配和 PDF 生成。Agent 
 需要 Python 3.12，以及对该私人仓库的 GitHub 访问权限。以下命令适用于目标目录尚不存在的情况：
 
 ```bash
-git clone git@github.com:meowmori/paper-translate-agent-skill.git ~/.codex/skills/translate-academic-pdf
+git clone git@github.com:meowmori/translate-academic-pdf.git ~/.codex/skills/translate-academic-pdf
 cd ~/.codex/skills/translate-academic-pdf
 uv venv --python 3.12 .venv
 uv pip install --python .venv/bin/python -r requirements.txt -r requirements-babeldoc.txt

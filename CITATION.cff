@@ -1,12 +1,12 @@
 cff-version: 1.2.0
 message: "Derived from Yongjian-Wang6/translate-academic-pdf; see README and references/upstream-citation.cff for attribution."
-title: "Paper Translate Agent Skill"
+title: "Translate Academic PDF"
 type: software
 authors:
   - name: "meowmori"
 license: MIT
-repository-code: "https://github.com/meowmori/paper-translate-agent-skill"
-url: "https://github.com/meowmori/paper-translate-agent-skill"
+repository-code: "https://github.com/meowmori/translate-academic-pdf"
+url: "https://github.com/meowmori/translate-academic-pdf"
 references:
   - type: software
     title: "Translate Academic PDF: Layout-Preserving Paper Translation Skill"
