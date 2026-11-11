@@ -1,295 +1,81 @@
-# Translate Academic PDF
+# Paper Translate Agent Skill
 
-> Translate academic papers without throwing away the paper.
+用于持续维护和改进论文中文翻译 Skill 的私人仓库。Skill 调用名称保留为 `translate-academic-pdf`：将英文论文制作成保留原版式、中文可搜索的 PDF，并对译文和页面进行检查。
 
-![Codex Skill](https://img.shields.io/badge/Codex-Skill-1769AA)
-![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB)
-![License](https://img.shields.io/badge/License-MIT-green)
-[![tests](https://github.com/FertayLageeze/translate-academic-pdf/actions/workflows/tests.yml/badge.svg)](https://github.com/FertayLageeze/translate-academic-pdf/actions/workflows/tests.yml)
-[![GitHub release](https://img.shields.io/github/v/release/FertayLageeze/translate-academic-pdf)](https://github.com/FertayLageeze/translate-academic-pdf/releases)
+## 来源与引用
 
-`translate-academic-pdf` is a Codex skill and Python workflow for replacing English academic prose with precise Chinese in the original PDF layout. The default path uses BabelDOC to preserve page size, columns, figures, tables, equations, citations, and graphics while rebuilding only the text layer. A reviewed glossary keeps terminology and acronyms consistent.
+本仓库派生自 **Yongjian-Wang6 的 [translate-academic-pdf](https://github.com/Yongjian-Wang6/translate-academic-pdf)**，以该项目为代码和技能规范的上游来源。
 
-Unlike screenshot or side-by-side workflows, the primary output is a Chinese-only PDF with the same number and size of pages as the source. Translated text remains selectable, and formulas and graphics are protected by the layout engine's intermediate representation. Lightweight PyMuPDF overlay, facing-page, and bilingual outputs remain available as fallbacks or review aids.
+- 引入日期：2026-11-11。
+- 上游基线：[1cdaf0ab320802fefdd5ecf784e6fbad29dc4ce9](https://github.com/Yongjian-Wang6/translate-academic-pdf/tree/1cdaf0ab320802fefdd5ecf784e6fbad29dc4ce9)。本仓库保留这份基线及其之前的 Git 提交历史。
+- 继承内容：`SKILL.md`、PDF 翻译与排版脚本、质量规范、术语及审阅数据示例、图标、测试和 CI 配置。
+- 上游作者及许可：YongjianWang，MIT。原始版权声明与许可全文保留在 [LICENSE](LICENSE)；原始引用信息保留在 [references/upstream-citation.cff](references/upstream-citation.cff)。
 
-## Why this exists
+排版依赖为 **[BabelDOC](https://github.com/funstory-ai/BabelDOC)**，科学 PDF 翻译应用参考为 [PDFMathTranslate-next](https://github.com/PDFMathTranslate/PDFMathTranslate-next)。BabelDOC 使用 **AGPL-3.0**，不随本仓库复制或内嵌；本仓库的 MIT 许可不改变该依赖的许可。
 
-Academic PDFs are not ordinary documents. Text, figures, and formulas may share the same internal PDF object. Destructive redaction can silently delete a diagram while appearing to remove only English text.
+仓库名称为 `paper-translate-agent-skill`，技能内部名称仍为 `translate-academic-pdf`。来源追溯以上述链接和 commit 为准。
 
-The default pipeline changes only translatable text:
+## 当前工作方式
 
-```text
-source PDF → BabelDOC IR/layout → paragraph order → formula + term placeholders
-                                                      ↓
-Chinese PDF ← adaptive typesetting ← exact restore ← contextual translation + glossary
-      └──────── rendered-page, placeholder, English-residue, and terminology QC ────────┘
-```
+翻译内容与 PDF 排版分别处理，支持以下路径：
 
-## Highlights
+| 路径 | 译文来源 | 用途 |
+| --- | --- | --- |
+| `capture` → 翻译与复核 → `reviewed` | 当前 Agent 或人工写入审阅后的 JSON | 提取段落和公式占位符，逐段翻译、审校，再回填原版式 |
+| `openai` | 配置的 OpenAI 兼容模型 API | 外部模型生成初稿，再由 Agent 或人工复核 |
+| `cache` | 已有本地译文缓存 | 复用已审阅译文进行排版 |
+| `bing` / `nllb` | 在线 Bing / 本地翻译模型 | 草稿或备用路径 |
 
-- Replaces prose in the original page layout instead of creating a separate translation document.
-- Uses BabelDOC/PDFMathTranslate's proven layout architecture for paragraph reconstruction, formula protection, adaptive typesetting, font mapping, and graphics reconstruction.
-- Preserves every original figure, table, equation, vector drawing, page size, and column structure.
-- Keeps author names, URLs, emails, citations, identifiers, variables, and units intact.
-- Hard-locks paper-specific terminology instead of trusting a model to remember a glossary.
-- Detects acronym definitions and rejects known term drift such as four inconsistent translations of RSSM.
-- Supports a captured-segment review path so every translated paragraph can be checked against its exact source before layout reconstruction.
-- Preserves bibliography entries verbatim by default.
-- Splits mixed publisher blocks such as `Article + DOI + title` using typography and geometry.
-- Caches translations, so layout-only retries do not rerun the model.
-- Supports quality-first OpenAI-compatible LLMs plus Bing, Google, and offline NLLB draft backends.
-- Accepts reviewed paragraph overrides through `--corrections`; human edits are applied after cache lookup and audited again.
-- Rejects incomplete local caches instead of silently emitting a mixed English/Chinese PDF.
-- Requires explicit authorization before extracted PDF text is sent to any network translation service.
-- Writes machine-readable layout and terminology reports for the legacy path and requires rendered-page inspection for the BabelDOC path.
-- Runs as a Codex skill or as a standalone command-line program.
+调用外部翻译服务前须按 Skill 要求取得授权。使用当前 Agent 翻译无需另配翻译 API；如果 Agent 本身使用云端模型，模型推理仍在其服务端完成。
 
-## Install
+BabelDOC 负责段落重建、公式保护、字体适配和 PDF 生成。Agent 负责上下文理解、译文与术语复核，以及查看渲染页面。扫描件需要先做 OCR；图片内部不可编辑文字可能需要额外处理。
 
-Python 3.10 or newer is recommended.
+## 本仓库已作的调整
 
-```bash
-git clone https://github.com/FertayLageeze/translate-academic-pdf.git
-cd translate-academic-pdf
-python -m venv .venv
-source .venv/bin/activate
-python -m pip install -r requirements.txt
-```
+- 将 BabelDOC 依赖固定为 `0.7.1`，承接本机安装时的兼容性及 PDF 解析修复。
+- 补充使用技能目录内 `.venv/bin/python` 的运行约定。
+- 补充来源追溯、维护约定及运行数据忽略规则。
 
-Install the optional original-layout engine in an isolated Python 3.12 environment:
+上游脚本当前保持原实现。现有验证包括 23 项上游单元测试及一页自建样稿的 `capture → reviewed → PDF` 检查；这不代表完整复杂论文已经通过端到端验收。
+
+## 待改进事项
+
+后续迭代以实际执行记录和论文样本为依据，当前优先关注：
+
+1. 统一主 Skill 与质量规范的后端选择说明，明确当前 Agent 翻译与外部 API 的适用条件。
+2. 增加批次状态、断点续作和完成判定，减少仅保存阶段进度就结束任务的情况。进度文件本身不会自动驱动下一批。
+3. 完善待翻译、应保留及已审阅片段的覆盖检查，再衔接排版和逐页验收。
+
+这些是待完成工作，当前版本不保证 Agent 一次持续执行到整篇论文交付。
+
+## 安装与使用
+
+需要 Python 3.12，以及对该私人仓库的 GitHub 访问权限。以下命令适用于目标目录尚不存在的情况：
 
 ```bash
-python -m pip install -r requirements-babeldoc.txt
+git clone git@github.com:meowmori/paper-translate-agent-skill.git ~/.codex/skills/translate-academic-pdf
+cd ~/.codex/skills/translate-academic-pdf
+uv venv --python 3.12 .venv
+uv pip install --python .venv/bin/python -r requirements.txt -r requirements-babeldoc.txt
+.venv/bin/babeldoc --warmup
 ```
 
-The quality-first translation backend uses an OpenAI-compatible API. Set `OPENAI_API_KEY` and `OPENAI_MODEL` for your provider. Sending extracted PDF text to a network service requires explicit user authorization at execution time.
+已有安装时先保留原环境和任务数据，再同步经过验证的源码，避免覆盖运行中的翻译任务。
 
-Network backends are inputs to review, not substitutes for review. For publication-sensitive work, use the captured-segment workflow below and make the final wording explicit in a reviewed JSON file.
+加载技能后，提供论文 PDF 或链接，并说明目标语言及版式要求。例如：
 
-For the optional offline NLLB draft backend:
+> 使用 $translate-academic-pdf，将这篇论文完整翻译为中文 PDF。采用当前 Agent 翻译和审校后回填的路线，保留原版式，并逐页检查。
+
+详细流程见 [SKILL.md](SKILL.md)，质量判定见 [references/translation-quality.md](references/translation-quality.md)。
+
+## 开发与验证
+
+本仓库是后续源码修改的维护位置；本机已安装的技能副本在修改验证后再同步。开发约定见 [AGENTS.md](AGENTS.md)。
 
 ```bash
-python -m pip install -r requirements-nllb.txt
+.venv/bin/python -m unittest discover -s tests -v
+.venv/bin/python scripts/translate_inplace_babeldoc.py --help
+.venv/bin/python -m py_compile scripts/translate_academic_pdf.py scripts/translate_inplace_babeldoc.py
 ```
 
-## Quick start
-
-Translate one English paper into Simplified Chinese:
-
-```bash
-export OPENAI_API_KEY="..."
-export OPENAI_MODEL="your-capable-translation-model"
-
-python scripts/translate_inplace_babeldoc.py paper.pdf \
-  --output translated/paper_zh.pdf \
-  --backend openai \
-  --glossary glossary.json \
-  --allow-network-translation
-```
-
-For an unfamiliar paper, generate the terminology/acronym preflight first. This does not call a translation API:
-
-```bash
-python scripts/translate_academic_pdf.py paper.pdf \
-  --output-dir translated \
-  --terms-only \
-  --glossary glossary.json
-```
-
-Review `paper_zh.terms.json`, resolve unfamiliar domain terms, then run the full command.
-
-The default deliverable is the Chinese-only original-layout PDF produced by `translate_inplace_babeldoc.py`. Use `translate_academic_pdf.py --layout overlay` only as a lightweight fallback. Its `facing` and `bilingual` modes are review aids rather than the default deliverable.
-
-## Auditable reviewed workflow
-
-First let BabelDOC reconstruct and freeze the ordered translation units without translating them:
-
-```bash
-python scripts/translate_inplace_babeldoc.py paper.pdf \
-  --output translated/layout_probe.pdf \
-  --backend capture \
-  --segments-output translated/paper.segments.json
-```
-
-Review every translatable segment against the full paper and glossary, then store final Chinese by segment index:
-
-```json
-{
-  "0": "我们提出一种基于学习到的潜在动力学进行规划的方法。",
-  "1": "循环状态空间模型（RSSM）同时包含确定性状态与随机状态。"
-}
-```
-
-Rebuild the paper using only those reviewed translations:
-
-```bash
-python scripts/translate_inplace_babeldoc.py paper.pdf \
-  --output translated/paper_zh.pdf \
-  --backend reviewed \
-  --segments-input translated/paper.segments.json \
-  --reviews translated/paper.reviews.json \
-  --glossary glossary.json \
-  --literal-overlays literal-overlays.json \
-  --manual-text-patches manual-text-patches.json
-```
-
-Formula placeholders must be preserved exactly. Compact labels that BabelDOC classifies as formulas can be translated with an exact overlay map; prefix a key with `PAGE::` to scope it:
-
-```json
-{
-  "Transition model:": "状态转移模型：",
-  "7::Swing Up": "起摆"
-}
-```
-
-If rendered inspection finds one irreducible local collision, use a small coordinate patch after measuring the generated page. This is for isolated text-only labels, not paragraphs or whole-page repainting:
-
-```json
-[
-  {
-    "page": 7,
-    "redact": [145.0, 298.5, 215.0, 322.3],
-    "text": "PlaNet（RSSM）",
-    "position": [147.2, 307.5],
-    "font_size": 6.8
-  }
-]
-```
-
-Translate every PDF in a directory:
-
-```bash
-python scripts/translate_academic_pdf.py papers/ \
-  --output-dir translated \
-  --recursive \
-  --backend openai \
-  --strict-qc
-```
-
-Use a project glossary. Matching terms are replaced with protected placeholders before inference and restored to these exact targets afterward:
-
-```json
-{
-  "world model": "世界模型",
-  "model predictive control": "模型预测控制",
-  "recurrent state space model": "循环状态空间模型",
-  "circular in-plane magnet": "圆形面内磁体"
-}
-```
-
-```bash
-python scripts/translate_academic_pdf.py papers/ \
-  --output-dir translated \
-  --glossary glossary.json
-```
-
-After a terminology or subject-matter review, lock paragraph-level edits without changing cached model output. Keys are unique prefixes of the extracted source block:
-
-```json
-{
-  "For planning, we need to evaluate thousands": "进行规划时，需要在智能体的每个时间步评估数千个动作序列。"
-}
-```
-
-```bash
-python scripts/translate_academic_pdf.py paper.pdf \
-  --output-dir translated \
-  --glossary glossary.json \
-  --corrections corrections.json
-```
-
-Draft modes are available when cost, privacy, or connectivity matters more than final prose quality:
-
-```bash
-python scripts/translate_academic_pdf.py paper.pdf \
-  --output-dir translated \
-  --backend nllb
-```
-
-Do not present output from a draft backend as publication-quality translation without expert revision.
-
-Run `python scripts/translate_academic_pdf.py --help` for model, device, cache, overwrite, figure-label, and QC options.
-
-## Install as a Codex skill
-
-Copy or symlink this directory into your Codex skills directory:
-
-```bash
-mkdir -p ~/.codex/skills
-ln -s "$(pwd)" ~/.codex/skills/translate-academic-pdf
-```
-
-Then invoke it with `$translate-academic-pdf`, or ask Codex to translate academic PDFs while retaining their original figures and layout.
-
-## Output
-
-For each input PDF, the tool creates:
-
-```text
-translated/
-├── paper_zh.pdf
-├── paper_zh.qc.json
-├── paper_zh.terms.json
-└── .translation-cache/
-```
-
-The QC report records layout, page counts, translated block counts, fit failures, minimum text scale, rendered translation-line collisions, cache usage, reviewed-correction counts, and terminology status. The term report lists active glossary entries, acronym definitions, and exact violation excerpts.
-
-## Quality design
-
-The default layout adapter calls [BabelDOC](https://github.com/funstory-ai/BabelDOC), the engine behind [PDFMathTranslate-next](https://github.com/PDFMathTranslate-next/PDFMathTranslate-next). The design follows their intermediate-representation, formula-placeholder, glossary, adaptive-typesetting, and PDF-reconstruction pipeline. See [the method note](references/layout-preserving-methods.md) for primary sources and the acceptance criteria. BabelDOC is an optional AGPL-3.0 dependency and is not vendored into this repository.
-
-See [references/translation-quality.md](references/translation-quality.md) for the resulting acceptance protocol and the specific RSSM/circle regression cases.
-
-## Important limitations
-
-- Image-only scans need OCR before translation.
-- A capable LLM substantially improves prose but does not remove the need for domain-expert review of claims and unfamiliar terms.
-- Highly graphical magazines, gradients behind text, and unusual encodings may need publisher-specific tuning.
-- Figure labels are translated only when the layout engine exposes them safely or an exact reviewed label overlay is supplied. Pixel-only labels inside a raster image require image editing and are outside the default path.
-- Bibliography entries are preserved by default. `--translate-references` is opt-in.
-- Users are responsible for respecting the copyright and distribution terms of the source papers and model weights.
-
-## Project structure
-
-```text
-translate-academic-pdf/
-├── SKILL.md
-├── agents/openai.yaml
-├── .github/workflows/tests.yml
-├── scripts/translate_academic_pdf.py
-├── references/quality-guide.md
-├── references/translation-quality.md
-├── references/glossary-example.json
-├── references/corrections-example.json
-├── references/reviews-example.json
-├── references/literal-overlays-example.json
-├── references/manual-text-patches-example.json
-├── assets/
-├── requirements.txt
-├── requirements-nllb.txt
-├── requirements-test.txt
-├── CITATION.cff
-├── tests/
-└── LICENSE
-```
-
-## Contributing
-
-Reproducible issue reports are welcome. Include the smallest lawful test PDF, page number, command, QC report, and a screenshot of the failure. Do not upload copyrighted papers without permission.
-
-Run the regression tests with:
-
-```bash
-python -m unittest discover -s tests -v
-```
-
-## 中文说明
-
-这是一个“只替换英文、保留原论文版式”的学术 PDF 翻译技能。默认通过 BabelDOC 在原页面中重建中文文字层，页数、页面尺寸、分栏、图片、表格、公式和引用保持不变；论文专用术语表负责统一专业译名，PlaNet、RSSM 等可识别缩写保持原样。左右对照版仅作为审阅辅助，不再作为默认交付物。
-
-质量优先模式先捕获 BabelDOC 实际重建出的有序段落，再由智能体或人工逐段翻译、复核并写入索引化 reviews 文件，最后回填到原版式。外部翻译服务只能提供草稿，不能替代最终审校。比如 `Recurrent State Space Model (RSSM)` 必须始终译为“循环状态空间模型（RSSM）”；`circle` 则按“图中节点、几何圆、圆形磁体”等具体语境处理，禁止全局机械替换。
-
-## License
-
-MIT © 2026 YongjianWang
+虚拟环境、模型与字体缓存、API 密钥、输入论文、译文和任务进度保留在 Git 之外。需要纳入测试的样本应单独审阅其内容与使用许可。

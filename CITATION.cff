@@ -1,12 +1,17 @@
 cff-version: 1.2.0
-message: "If this skill helps your work, please cite it."
-title: "Translate Academic PDF: Layout-Preserving Paper Translation Skill"
+message: "Derived from Yongjian-Wang6/translate-academic-pdf; see README and references/upstream-citation.cff for attribution."
+title: "Paper Translate Agent Skill"
 type: software
 authors:
-  - given-names: "Yongjian"
-    family-names: "Wang"
-version: 0.1.0
-date-released: 2026-09-03
+  - name: "meowmori"
 license: MIT
-repository-code: "https://github.com/FertayLageeze/translate-academic-pdf"
-url: "https://github.com/FertayLageeze/translate-academic-pdf"
+repository-code: "https://github.com/meowmori/paper-translate-agent-skill"
+url: "https://github.com/meowmori/paper-translate-agent-skill"
+references:
+  - type: software
+    title: "Translate Academic PDF: Layout-Preserving Paper Translation Skill"
+    authors:
+      - given-names: "Yongjian"
+        family-names: "Wang"
+    repository-code: "https://github.com/Yongjian-Wang6/translate-academic-pdf"
+    license: MIT

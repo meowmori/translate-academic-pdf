@@ -5,3 +5,24 @@ __pycache__/
 translated/
 *.part.pdf
 *.part.json
+
+# Local runtime and credentials
+.venv
+venv/
+.env
+.env.*
+!.env.example
+installation.json
+.installation-check/
+
+# Paper-translation jobs and generated artifacts
+jobs/
+Workspace/
+input/
+output/
+outputs/
+*.pdf
+*.log
+reviews_batch_*.json
+reviews.partial.json
+paper.segments.json

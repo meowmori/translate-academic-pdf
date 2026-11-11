@@ -5,6 +5,13 @@ description: Replace English prose in text-based academic PDFs with terminology-
 
 # Translate Academic PDF
 
+## Runtime
+
+Use Python 3.12 and the `.venv/bin/python` interpreter inside this skill directory.
+Resolve script and reference paths relative to this `SKILL.md`. Install the base
+dependencies and `requirements-babeldoc.txt` into that environment when absent;
+this maintained version pins BabelDOC 0.7.1 for compatibility and PDF parser fixes.
+
 Produce a Chinese-only PDF in the source paper's layout: replace translatable English prose in place and leave non-textual academic content where it is. Use BabelDOC as the default layout engine because it separates parsing, semantic translation, formula protection, adaptive typesetting, and PDF reconstruction. Read [references/layout-preserving-methods.md](references/layout-preserving-methods.md) when selecting or troubleshooting the layout engine.
 
 ## Workflow
