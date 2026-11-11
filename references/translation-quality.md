@@ -17,11 +17,17 @@ Repository popularity is not evidence that every translation is correct. Adopt i
 
 1. **Read context first.** Extract the paper title, abstract, section headings, captions, and every `long form (ACRONYM)` definition before translating isolated paragraphs.
 2. **Build a canonical glossary.** Prefer standard Chinese terms used by the relevant research community. Add source spelling, whitespace, hyphen, and plural variants to one canonical target.
-3. **Lock, do not merely suggest.** Replace protected terminology, citations, URLs, emails, and acronyms with opaque placeholders before model inference. Restore canonical targets deterministically afterward.
-4. **Translate, then review.** Use a capable LLM backend for final output. The first pass translates meaning; the second pass compares the draft against the source and repairs mistranslation, omission, added claims, broken logic, and unnatural Chinese. Preserve claims, negation, modality, variables, units, and citations in both passes.
+3. **Protect formulas and terminology.** Preserve the layout engine's placeholders exactly, including their occurrence counts, and apply the paper's canonical glossary consistently. When a backend masks and restores protected terms, check its restored output as well.
+4. **Translate, then review.** The current agent translates by default; an external model may provide drafts when the user chooses that service and authorizes sending text to it. Compare each draft against the source and repair mistranslation, omission, added claims, broken logic, and unnatural Chinese. Preserve claims, negation, modality, variables, units, and citations in both passes.
 5. **Keep bibliography entries verbatim.** Author names, paper titles, venues, years, and identifiers are source records, not prose to paraphrase. Translate the `References` heading only unless explicitly requested otherwise.
 6. **Run two audits.** The visual audit checks pages, figures, geometry, overflow, and unexpected pixel changes. The terminology audit checks required targets, corrupted placeholders, acronyms, and known forbidden translations.
-7. **Inspect representative pages.** Review the title/abstract, the first occurrence of every core acronym, one dense methods page, one figure-heavy page, and every terminology violation. A `REVIEW` report is not releasable output.
+7. **Inspect rendered pages.** Review the title/abstract, first occurrences of core acronyms, dense methods, formulas, figures, and all reported problems. When the user requests page-by-page checking, inspect every source/output page pair at readable resolution. A contact sheet or passing automated report alone does not complete that review.
+
+For the capture/reviewed workflow, account for every captured index before
+rendering. Write reviewed translations for prose and the original text for
+confirmed preserve-only segments. Missing entries are unfinished work, even if
+the renderer can return their source text. Save each batch and continue with the
+remaining entries; checkpointing does not mark the translation complete.
 
 ## What to translate
 
@@ -68,4 +74,10 @@ The following output is a hard failure when the source concept is RSSM: `复制�
 
 ## Backend policy
 
-Use `--backend openai` with a capable OpenAI-compatible LLM for final-quality work. Bing, Google, and offline NLLB are explicitly draft/fallback paths; do not present their unreviewed output as publication quality. Regardless of backend, the deterministic glossary, reviewed corrections, and audits remain enabled.
+Follow the backend selection in `SKILL.md`: default to current-agent translation
+and review between `capture` and `reviewed`. An `openai` backend connects to a
+configured OpenAI-compatible API; it is an optional source of drafts, not a
+requirement for final quality. Bing, Google, and NLLB also supply drafts. Every
+route needs source comparison, terminology checks, and layout review before
+delivery. Do not switch to an external service solely because the paper is long
+or another service lacks credentials.

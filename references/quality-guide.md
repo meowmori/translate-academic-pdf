@@ -25,8 +25,8 @@ Read this file when a PDF is scanned, QC fails, or the page design is more compl
 2. Open at least one page containing photographs, plots, and vector diagrams.
 3. Confirm tables, equations, citations, variable names, units, URLs, and email addresses remain legible.
 4. Confirm translated text is selectable and searchable.
-5. Render a contact sheet covering every output page; inspect patched, formula-heavy, figure-heavy, and dense pages again at readable resolution.
-6. For `--backend reviewed`, confirm every formula placeholder in a source segment occurs exactly once in its reviewed target.
+5. Render output pages and use a contact sheet for navigation. When page-by-page checking is requested, compare every page with its source at readable resolution. Recheck patched, formula-heavy, figure-heavy, and dense pages after changes.
+6. For `--backend reviewed`, verify every captured index has a nonempty reviewed translation or confirmed original-text preservation, and that formula placeholder identities and occurrence counts match the source segment.
 7. Compare every publisher/layout family in a batch, not merely one convenient paper.
 8. Preserve the original PDFs, captured segments, reviews, and translation cache until review is complete.
 
@@ -38,4 +38,4 @@ Read this file when a PDF is scanned, QC fails, or the page design is more compl
 - **A short graph legend still collides:** prefer a page-scoped `--literal-overlays` entry. If the engine has already fragmented the label, use one small `--manual-text-patches` rectangle that covers only the label text, then inspect the patched page at readable resolution.
 - **Diagram labels cover graphics:** rerun without `--translate-figure-labels`.
 - **Terminology is inconsistent:** provide a glossary JSON and rerun; cached model outputs remain reusable because glossary-aware cache keys are distinct.
-- **A paragraph remains awkward after terminology is fixed:** add a reviewed `--corrections` override keyed by a unique source prefix, then rerun the audit without retranslating cached segments.
+- **A paragraph remains awkward after terminology is fixed:** in the `reviewed` workflow, edit its indexed value in the reviews JSON and render again. Use `--corrections` only with backends that apply those overrides; passing the option to `reviewed` does not replace its indexed translations.
