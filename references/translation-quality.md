@@ -20,7 +20,7 @@ Repository popularity is not evidence that every translation is correct. Adopt i
 3. **Protect formulas and terminology.** Preserve the layout engine's placeholders exactly, including their occurrence counts, and apply the paper's canonical glossary consistently. When a backend masks and restores protected terms, check its restored output as well.
 4. **Translate, then review.** The current agent translates by default; an external model may provide drafts when the user chooses that service and authorizes sending text to it. Compare each draft against the source and repair mistranslation, omission, added claims, broken logic, and unnatural Chinese. Preserve claims, negation, modality, variables, units, and citations in both passes.
 5. **Keep bibliography entries verbatim.** Author names, paper titles, venues, years, and identifiers are source records, not prose to paraphrase. Translate the `References` heading only unless explicitly requested otherwise.
-6. **Run two audits.** The visual audit checks pages, figures, geometry, overflow, and unexpected pixel changes. The terminology audit checks required targets, corrupted placeholders, acronyms, and known forbidden translations.
+6. **Run two audits.** After the full translation, reassess the suitability of core term translations as described below, then check consistent usage, placeholders, acronyms, and known mistranslations. The visual audit checks pages, figures, geometry, overflow, and unexpected pixel changes.
 7. **Inspect rendered pages.** Review the title/abstract, first occurrences of core acronyms, dense methods, formulas, figures, and all reported problems. When the user requests page-by-page checking, inspect every source/output page pair at readable resolution. A contact sheet or passing automated report alone does not complete that review.
 
 For the capture/reviewed workflow, account for every captured index before
@@ -61,6 +61,22 @@ adjust locally inside the original paragraph region; they must not invade an
 adjacent heading, column, formula, table, caption, or figure.
 
 ## Chinese terminology policy
+
+After translating the full paper, revisit core terms using the source definitions,
+methods, and full-document context. Include the initial glossary in this review;
+matching its entries is not evidence that their translations are appropriate.
+For uncertain or potentially confusing terms, consult reliable primary sources
+such as original papers, standards, or authoritative technical documentation.
+Retain the English term when it helps distinguish the intended concept. Keep
+established translations that fit the context; change them when the evidence
+supports a correction, rather than to satisfy a stylistic preference.
+
+Apply corrections to the glossary and all relevant passages with attention to
+context, and record the important changes and their rationale in the task notes.
+If a PDF already exists, regenerate it from the updated translations and recheck
+the affected pages, including placeholder and layout checks.
+
+Examples of context-specific translations:
 
 - `Recurrent State Space Model` and `recurrent state-space model` → `循环状态空间模型`
 - `state-space model` → `状态空间模型`

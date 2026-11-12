@@ -28,7 +28,8 @@ Read this file when a PDF is scanned, QC fails, or the page design is more compl
 5. Render output pages and use a contact sheet for navigation. When page-by-page checking is requested, compare every page with its source at readable resolution. Recheck patched, formula-heavy, figure-heavy, and dense pages after changes.
 6. For `--backend reviewed`, verify every captured index has a nonempty reviewed translation or confirmed original-text preservation, and that formula placeholder identities and occurrence counts match the source segment.
 7. Compare every publisher/layout family in a batch, not merely one convenient paper.
-8. Preserve the original PDFs, captured segments, reviews, and translation cache until review is complete.
+8. Confirm core term translations have been reassessed against the full-paper context, and any corrections are reflected in both the glossary and the final PDF. Regenerate an existing PDF after terminology changes and recheck affected pages.
+9. Preserve the original PDFs, captured segments, reviews, and translation cache until review is complete.
 
 ## Common remediations
 
